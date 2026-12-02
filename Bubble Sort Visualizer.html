@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bubble Sort Visualizer</title>
+<style>
+:root{
+  --bg:#f4f6f9;--card:#fff;--ink:#1b2430;--muted:#5d6b7c;--line:#d9dfe7;
+  --unsorted:#8aa0bd;--compare:#f0b429;--swap:#e5533d;--sorted:#2e9e6b;--accent:#2f5bd8;--accent-ink:#fff;
+  --code:#eef1f6;--hl:#fff1c2;--hl-ink:#1b2430;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f141b;--card:#171e28;--ink:#e6ebf2;--muted:#94a3b8;--line:#2a3442;
+  --unsorted:#5f7796;--compare:#f0b429;--swap:#ef6a55;--sorted:#3cbf86;--accent:#6f93ff;--accent-ink:#0f141b;
+  --code:#0f141b;--hl:#4a3d12;--hl-ink:#fff3c4;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f141b;--card:#171e28;--ink:#e6ebf2;--muted:#94a3b8;--line:#2a3442;
+  --unsorted:#5f7796;--compare:#f0b429;--swap:#ef6a55;--sorted:#3cbf86;--accent:#6f93ff;--accent-ink:#0f141b;
+  --code:#0f141b;--hl:#4a3d12;--hl-ink:#fff3c4;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:2rem;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:1.15rem;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 24px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=text]{flex:1 1 260px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{color:var(--muted);font-size:.9rem;margin:8px 0 0}
+.err{color:var(--swap);font-size:.92rem;margin:8px 0 0;min-height:1.3em}
+#status{color:var(--muted);margin:0 0 8px;min-height:1.5em}
+#bars{display:flex;align-items:flex-end;gap:6px;height:280px;padding:22px 4px 0;border-bottom:2px solid var(--line)}
+.bar{flex:1 1 0;min-width:4px;border-radius:5px 5px 0 0;background:var(--unsorted);position:relative;transition:height .25s,background-color .2s}
+.bar span{position:absolute;left:50%;transform:translateX(-50%);top:-20px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.bar.compare{background:var(--compare)}.bar.swap{background:var(--swap)}.bar.sorted{background:var(--sorted)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin:14px 0;font-size:.92rem}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.speed{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--muted)}
+.speed input{flex:0 1 220px;accent-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat small{display:block;color:var(--muted)}.stat b{font-size:1.6rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:720px){.two{grid-template-columns:1fr}#bars{height:220px}}
+#msgTitle{font-weight:700;margin:0 0 4px}#msgText{margin:0;color:var(--muted)}
+#chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-width:40px;text-align:center;padding:4px 8px;border:1px solid var(--line);border-radius:6px;font-variant-numeric:tabular-nums}
+.chip.sorted{background:var(--sorted);border-color:var(--sorted);color:#fff}
+.chip.compare{background:var(--compare);border-color:var(--compare);color:#1b2430}
+.chip.swap{background:var(--swap);border-color:var(--swap);color:#fff}
+pre{margin:0;background:var(--code);border-radius:8px;padding:10px 0;overflow-x:auto;font:.92rem/1.7 Consolas,"Courier New",monospace}
+pre div{padding:0 14px;white-space:pre}
+pre div.on{background:var(--hl);color:var(--hl-ink);font-weight:700}
+.cx{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;font-size:.92rem;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.bar{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Bubble Sort Visualizer</h1>
+<p class="sub">Learn Bubble Sort through interactive, step-by-step visualization of university exam marks.</p>
+
+<section>
+  <h2>Enter your array</h2>
+  <div class="row">
+    <input type="text" id="arrIn" value="64, 34, 25, 12, 22, 11, 90" aria-label="Marks, separated by commas">
+    <button class="primary" id="loadBtn">Load array</button>
+    <button id="randBtn">Random marks</button>
+    <button id="bestBtn">Best case</button>
+    <button id="worstBtn">Worst case</button>
+  </div>
+  <p class="hint">Enter 2 to 20 whole numbers from 0 to 100, separated by commas.</p>
+  <p class="err" id="err" role="alert"></p>
+</section>
+
+<section>
+  <h2>Array visualization</h2>
+  <p id="status">Ready to start sorting.</p>
+  <div id="bars" role="img" aria-label="Bar chart of the array"></div>
+  <div class="legend">
+    <span><i style="background:var(--unsorted)"></i>Unsorted</span>
+    <span><i style="background:var(--compare)"></i>Comparing</span>
+    <span><i style="background:var(--swap)"></i>Swapped</span>
+    <span><i style="background:var(--sorted)"></i>Sorted</span>
+  </div>
+  <div class="row">
+    <button class="primary" id="startBtn">▶ Start</button>
+    <button id="pauseBtn" disabled>⏸ Pause</button>
+    <button id="nextBtn">Next step</button>
+    <button id="resetBtn">↻ Reset</button>
+  </div>
+  <label class="speed">Animation speed: <input type="range" id="speed" min="1" max="10" value="5" aria-label="Animation speed"> <span id="speedLbl">0.5 sec</span></label>
+  <div class="stats">
+    <div class="stat"><small>Current pass</small><b id="sPass">0</b></div>
+    <div class="stat"><small>Comparisons</small><b id="sCmp">0</b></div>
+    <div class="stat"><small>Swaps</small><b id="sSwp">0</b></div>
+  </div>
+</section>
+
+<div class="two">
+  <section>
+    <h2>What’s happening?</h2>
+    <p id="msgTitle">Ready to begin</p>
+    <p id="msgText">Click Start or Next step to begin Bubble Sort.</p>
+    <h2 style="margin-top:18px">Current array</h2>
+    <div id="chips"></div>
+  </section>
+  <section>
+    <h2>Bubble Sort algorithm</h2>
+    <p class="hint" style="margin:0 0 10px">Follow the highlighted lines to understand the algorithm.</p>
+    <pre id="code"><div>1. for (i = 0; i &lt; n - 1; i++)</div><div>2.   swapped = false;</div><div>3.   for (j = 0; j &lt; n - i - 1; j++)</div><div>4.     if (arr[j] &gt; arr[j+1])</div><div>5.       swap(arr[j], arr[j+1]); swapped = true;</div><div>6.   if (!swapped) break;</div></pre>
+    <div class="cx"><span>Best: O(n)</span><span>Average: O(n²)</span><span>Worst: O(n²)</span></div>
+  </section>
+</div>
+</main>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var orig=[],arr=[],st={},timer=null;
+
+  function parse(txt){
+    var parts=txt.split(/[\s,]+/).filter(Boolean),out=[];
+    if(parts.length<2||parts.length>20)return null;
+    for(var k=0;k<parts.length;k++){
+      if(!/^\d+$/.test(parts[k]))return null;
+      var v=parseInt(parts[k],10);if(v>100)return null;out.push(v);
+    }
+    return out;
+  }
+  function load(a){
+    stop();orig=a.slice();arr=a.slice();
+    st={i:0,j:0,swapped:false,phase:'compare',sortedFrom:arr.length,cmp:0,swp:0,pass:0,done:false,pair:null,kind:''};
+    $('arrIn').value=orig.join(', ');$('err').textContent='';
+    setMsg('Ready to begin','Click Start or Next step to begin Bubble Sort.');
+    $('status').textContent='Ready to start sorting.';
+    mark([]);render();
+  }
+  function setMsg(t,m){$('msgTitle').textContent=t;$('msgText').textContent=m}
+  function hl(line){
+    var d=$('code').children;
+    for(var k=0;k<d.length;k++)d[k].className=(k===line-1)?'on':'';
+  }
+  function mark(){}
+  function cls(k){
+    if(k>=st.sortedFrom)return 'sorted';
+    if(st.pair&&(k===st.pair[0]||k===st.pair[1]))return st.kind;
+    return '';
+  }
+  function render(){
+    var bars=$('bars'),max=Math.max.apply(null,arr.concat([1])),show=arr.length<=30,h='';
+    for(var k=0;k<arr.length;k++){
+      h+='<div class="bar '+cls(k)+'" style="height:'+(arr[k]/max*100)+'%">'+(show?'<span>'+arr[k]+'</span>':'')+'</div>';
+    }
+    bars.innerHTML=h;
+    var c='';
+    for(k=0;k<arr.length;k++)c+='<span class="chip '+cls(k)+'">'+arr[k]+'</span>';
+    $('chips').innerHTML=c;
+    $('sPass').textContent=st.pass;$('sCmp').textContent=st.cmp;$('sSwp').textContent=st.swp;
+  }
+  function finish(msg){
+    st.done=true;st.sortedFrom=0;st.pair=null;st.kind='';hl(0);
+    setMsg('Sorting complete',msg);$('status').textContent='Array sorted!';
+    stop();$('startBtn').disabled=true;render();
+  }
+  function advance(){
+    var n=arr.length;st.j++;
+    st.phase=(st.j>n-st.i-2)?'passEnd':'compare';
+  }
+  function step(){
+    if(st.done)return;
+    var n=arr.length,j=st.j;
+    if(n<2){finish('An array with fewer than two elements is already sorted.');return}
+    if(st.phase==='compare'){
+      if(j===0)st.pass=st.i+1;
+      st.cmp++;st.pair=[j,j+1];hl(4);
+      if(arr[j]>arr[j+1]){
+        st.kind='compare';st.phase='swap';
+        setMsg('Comparing '+arr[j]+' and '+arr[j+1],arr[j]+' is greater than '+arr[j+1]+', so they are in the wrong order and will be swapped.');
+      }else{
+        st.kind='compare';
+        setMsg('Comparing '+arr[j]+' and '+arr[j+1],arr[j]+' is not greater than '+arr[j+1]+', so no swap is needed.');
+        advance();
+      }
+      $('status').textContent='Pass '+st.pass+': comparing positions '+j+' and '+(j+1)+'.';
+    }else if(st.phase==='swap'){
+      var t=arr[j];arr[j]=arr[j+1];arr[j+1]=t;st.swp++;st.swapped=true;
+      st.pair=[j,j+1];st.kind='swap';hl(5);
+      setMsg('Swapped '+arr[j+1]+' and '+arr[j],arr[j+1]+' moved one place to the right, towards its final position.');
+      $('status').textContent='Pass '+st.pass+': swapped positions '+j+' and '+(j+1)+'.';
+      advance();
+    }else if(st.phase==='passEnd'){
+      st.sortedFrom=n-st.i-1;st.pair=null;st.kind='';hl(6);
+      if(!st.swapped){
+        finish('Pass '+st.pass+' made no swaps, so the array is already sorted and Bubble Sort stops early.');return;
+      }
+      setMsg('Pass '+st.pass+' complete',arr[st.sortedFrom]+' is now in its final position at index '+st.sortedFrom+'.');
+      $('status').textContent='End of pass '+st.pass+'.';
+      st.i++;
+      if(st.i>=n-1){finish('All passes are complete. The array is sorted in ascending order.');return}
+      st.j=0;st.swapped=false;st.phase='compare';
+    }
+    render();
+  }
+  function delay(){return 1000/Math.pow(1.6,Number($('speed').value)-1)*0.9+60}
+  function lbl(){$('speedLbl').textContent=(delay()/1000).toFixed(2)+' sec'}
+  function tick(){
+    if(st.done){stop();return}
+    step();
+    if(!st.done)timer=setTimeout(tick,delay());
+  }
+  function start(){
+    if(st.done||timer)return;
+    $('startBtn').disabled=true;$('pauseBtn').disabled=false;
+    timer=setTimeout(tick,0);
+  }
+  function stop(){
+    if(timer){clearTimeout(timer);timer=null}
+    $('startBtn').disabled=false;$('pauseBtn').disabled=true;
+  }
+  function tryLoad(a){if(a)load(a);else $('err').textContent='Please enter 2 to 20 whole numbers between 0 and 100, separated by commas.'}
+
+  $('loadBtn').onclick=function(){tryLoad(parse($('arrIn').value))};
+  $('arrIn').onkeydown=function(e){if(e.key==='Enter')$('loadBtn').click()};
+  $('randBtn').onclick=function(){var a=[];for(var k=0;k<12;k++)a.push(Math.floor(Math.random()*100)+1);load(a)};
+  $('bestBtn').onclick=function(){var a=[];for(var k=1;k<=12;k++)a.push(k*8);load(a)};
+  $('worstBtn').onclick=function(){var a=[];for(var k=12;k>=1;k--)a.push(k*8);load(a)};
+  $('startBtn').onclick=start;
+  $('pauseBtn').onclick=stop;
+  $('nextBtn').onclick=function(){stop();step()};
+  $('resetBtn').onclick=function(){load(orig)};
+  $('speed').oninput=lbl;
+  lbl();load(parse($('arrIn').value));
+})();
+</script>
+</body>
+</html>
